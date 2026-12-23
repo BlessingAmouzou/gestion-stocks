@@ -25,3 +25,6 @@ jobs:
 
       - name: Compiler et lancer les tests
         run: bash ./mvnw --batch-mode --no-transfer-progress verify
+
+      - name: Construire image Docker
+        run: docker build --tag gestion-stock:ci .
