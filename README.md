@@ -185,3 +185,67 @@ Le workflow `.github/workflows/tests.yml` exécute `verify` avec Java 21 sur Git
 
 L’application se lance localement avec des comptes de démonstration conservés en mémoire et les stocks enregistrés dans PostgreSQL.
 
+## Déploiement AWS
+
+L’application est déployée sur une instance Amazon Lightsail
+Ubuntu 24.04 avec 1 Go de mémoire.
+
+API : https://18.190.174.187/api/stocks
+
+### Architecture
+
+Caddy reçoit les requêtes HTTPS et les transmet à l’API Spring Boot.
+L’API utilise PostgreSQL pour conserver les stocks.
+
+- Terraform décrit le serveur, la clé publique SSH, l’IP fixe
+  et les règles du pare-feu.
+- Docker Compose lance l’application, PostgreSQL et Caddy.
+- Les données PostgreSQL et les certificats utilisent des volumes persistants.
+- Caddy obtient et renouvelle le certificat TLS pour l’adresse IP.
+- SSH est limité à l’adresse IP de l’administrateur.
+- PostgreSQL reste accessible dans le réseau Docker.
+- Les mots de passe sont conservés dans un fichier `.env` privé
+  sur le serveur.
+
+### Authentification et autorisations
+
+L’API utilise HTTP Basic sur HTTPS.
+
+Les comptes `montreal` et `laval` disposent d’autorisations
+de modification limitées à leur succursale.
+Les opérations de modification nécessitent également un jeton CSRF.
+
+Vérifications réalisées sur AWS :
+
+- Sans authentification : HTTP 401.
+- Consultation authentifiée : HTTP 200.
+- Connexion HTTPS vérifiée depuis un ordinateur externe.
+
+### Construction et publication
+
+GitHub Actions exécute les tests et publie l’image Docker
+dans GitHub Container Registry.
+
+Image : `ghcr.io/blessingamouzou/gestion-stocks`
+
+La publication de l’image est automatique.
+Le déploiement sur le serveur est actuellement manuel.
+La version déployée est fixée par son digest dans `STOCK_APP_IMAGE`.
+
+### Exploitation
+
+Sur le serveur, depuis `~/gestion-stock` :
+
+```bash
+# Demarrer les services
+sudo docker compose -f compose.yaml -f compose.https.yaml up -d
+
+# Consulter leur etat
+sudo docker compose -f compose.yaml -f compose.https.yaml ps
+
+# Consulter les logs de l’application
+sudo docker compose -f compose.yaml -f compose.https.yaml logs --tail 50 app
+```
+
+Les fichiers de configuration du déploiement sont dans `deploy/`.
+
