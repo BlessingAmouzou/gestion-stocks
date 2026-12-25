@@ -1,0 +1,51 @@
+name: gestion-stock
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    mem_limit: 256m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=30
+    environment:
+      POSTGRES_DB: gestion_stock
+      POSTGRES_USER: stock_app
+      POSTGRES_PASSWORD: ${STOCK_DB_PASSWORD:?Mot de passe absent}
+    volumes:
+      - stocks-data:/var/lib/postgresql/data
+    healthcheck:
+      test: "pg_isready -h 127.0.0.1 -U stock_app -d gestion_stock"
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging:
+      driver: local
+
+  app:
+    image: ${STOCK_APP_IMAGE:?Image absente}
+    restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/gestion_stock
+      SPRING_DATASOURCE_USERNAME: stock_app
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      STOCK_DB_PASSWORD: ${STOCK_DB_PASSWORD:?Mot de passe absent}
+      STOCK_MONTREAL_PASSWORD: ${STOCK_MONTREAL_PASSWORD:?Mot de passe absent}
+      STOCK_LAVAL_PASSWORD: ${STOCK_LAVAL_PASSWORD:?Mot de passe absent}
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    ports:
+      - "127.0.0.1:8080:8080"
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+
+volumes:
+  stocks-data:

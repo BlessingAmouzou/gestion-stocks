@@ -52,6 +52,22 @@ resource "aws_lightsail_instance_public_ports" "application" {
     cidrs      = ["${var.admin_ipv4}/32"]
     ipv6_cidrs = []
   }
+
+  port_info {
+    protocol   = "tcp"
+    from_port  = 80
+    to_port    = 80
+    cidrs      = ["0.0.0.0/0"]
+    ipv6_cidrs = []
+  }
+
+  port_info {
+    protocol   = "tcp"
+    from_port  = 443
+    to_port    = 443
+    cidrs      = ["0.0.0.0/0"]
+    ipv6_cidrs = []
+  }
 }
 
 resource "aws_lightsail_static_ip" "application" {
